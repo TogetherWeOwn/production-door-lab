@@ -1,0 +1,16 @@
+# Measures when GitHub leaves a started run without a job. It deploys nothing.
+name: hang 21
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: hang-21
+  cancel-in-progress: false
+jobs:
+  only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment:
+      name: production
+    steps:
+      - run: echo "in at $(date -u +%T)"
