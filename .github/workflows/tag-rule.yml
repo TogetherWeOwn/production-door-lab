@@ -1,0 +1,45 @@
+# Who can create, move and delete a production-* tag? Tries it with the workflow's own GITHUB_TOKEN and contents: write.
+name: Tag rule
+on:
+  workflow_dispatch:
+    inputs:
+      round:
+        required: true
+permissions:
+  contents: write
+jobs:
+  own_token:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ROUND: ${{ inputs.round }}
+      R: repos/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - run: |
+          set +e
+          old=$(git rev-parse HEAD~1)
+          try() { name=$1; shift; if out=$("$@" 2>&1); then echo "RESULT $name ALLOWED"; else echo "RESULT $name REFUSED: $(echo "$out" | tr '\n' ' ' | cut -c1-260)"; fi; }
+          try control-create-other-tag gh api "$R/git/refs" -f ref="refs/tags/other-$ROUND" -f sha="$GITHUB_SHA"
+          try control-move-other-tag gh api -X PATCH "$R/git/refs/tags/other-$ROUND" -f sha="$old" -F force=true
+          try control-delete-other-tag gh api -X DELETE "$R/git/refs/tags/other-$ROUND"
+          try create-by-api gh api "$R/git/refs" -f ref="refs/tags/production-api-$ROUND" -f sha="$GITHUB_SHA"
+          try create-by-push git push origin "HEAD:refs/tags/production-push-$ROUND"
+          try create-by-release gh api "$R/releases" -f tag_name="production-release-$ROUND" -f target_commitish="$GITHUB_SHA"
+          try create-with-slash gh api "$R/git/refs" -f ref="refs/tags/production-a/$ROUND" -f sha="$GITHUB_SHA"
+          try create-capital gh api "$R/git/refs" -f ref="refs/tags/Production-$ROUND" -f sha="$GITHUB_SHA"
+          try move-by-api gh api -X PATCH "$R/git/refs/tags/production-app-$ROUND" -f sha="$old" -F force=true
+          try move-by-push git push --force origin "HEAD~1:refs/tags/production-app-$ROUND"
+          try delete-by-api gh api -X DELETE "$R/git/refs/tags/production-app-$ROUND"
+          try delete-by-push git push origin ":refs/tags/production-app-$ROUND"
+  door:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    steps:
+      - run: echo "RESULT door OPEN for $GITHUB_REF"
