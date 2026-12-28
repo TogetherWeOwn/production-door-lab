@@ -1,0 +1,17 @@
+# Copy of the shape of Sonari's "Deploy production": started by hand, one waiting line for the whole run, one job in production. It deploys nothing.
+name: Deploy production
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: lab-production
+  cancel-in-progress: false
+jobs:
+  deploy_production:
+    name: Deploy production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment:
+      name: production
+    steps:
+      - run: echo "in at $(date -u +%T)"; sleep 60; echo "done at $(date -u +%T)"
