@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
 permissions: {}
 concurrency:
-  group: hang-14
+  group: hang2-14
   cancel-in-progress: false
 jobs:
   only:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment:
-      name: production
+      name: door-14
     steps:
-      - run: echo "in at $(date -u +%T)"
+      - run: echo "in at $(date -u +%T)"; sleep 25
