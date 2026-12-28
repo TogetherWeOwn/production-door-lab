@@ -1,0 +1,15 @@
+name: Queue admission timing
+on: workflow_dispatch
+permissions: {}
+concurrency:
+  group: queue-timing-0920
+  cancel-in-progress: false
+jobs:
+  admission:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    environment: queue-timing-0920
+    steps:
+      - run: echo "admitted $GITHUB_REF"; date -u
+      - if: github.run_number == 1
+        run: sleep 40
